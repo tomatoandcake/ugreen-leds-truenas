@@ -1,0 +1,14 @@
+# Compiled CLI binary (built locally via build-cli.sh — don't commit binaries)
+ugreen_leds_cli
+cli/ugreen_leds_cli
+*.o
+
+# Upstream repo if cloned into this tree
+/cli/
+/kmod/
+/build-scripts/
+led-ugreen.ko
+
+# Editor / OS cruft
+*.swp
+.DS_Store
