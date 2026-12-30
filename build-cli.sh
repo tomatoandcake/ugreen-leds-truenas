@@ -21,6 +21,10 @@ if [[ ! -f "$CLI_DIR/Makefile" ]]; then
     exit 1
 fi
 
+# Docker reads a bare name such as "cli" as a named volume, not as a folder, so
+# hand it the full path.
+CLI_DIR="$(cd "$CLI_DIR" && pwd)"
+
 echo "Building ugreen_leds_cli in $CLI_DIR ..."
 sudo docker run --rm -v "$CLI_DIR":/src -w /src debian:bookworm \
   bash -c "apt-get update -qq && apt-get install -y -qq build-essential libi2c-dev && make"

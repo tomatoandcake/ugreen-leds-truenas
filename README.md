@@ -7,8 +7,8 @@ systems with sensible UGOS-style status indication:
 
 | LED | Behaviour |
 |-----|-----------|
-| **Disk 1–8** | Solid green when healthy; brief dark blink on disk I/O; solid red on SMART failure or pool fault; blinking red if the pool is degraded |
-| **Power** | Solid white; turns red if any pool is not `ONLINE` |
+| **Disk 1–8** | Solid green when healthy; brief dark blink on disk I/O; solid red on SMART failure; blinking red on a disk that ZFS has taken out of a degraded pool (solid red if the pool is faulted); off for an empty bay |
+| **Power** | Solid white; turns red if any pool is not `ONLINE` or reports errors |
 | **LAN** | Solid orange when a NIC link is up; brief dark blink on network traffic; red if all physical links are down |
 | **All** | Off during a configurable overnight window (default 9:30 PM – 7:00 AM) |
 
@@ -137,6 +137,7 @@ All knobs are variables at the top of `led-daemon.sh`:
 | `NET_THRESHOLD` | `1048576` | Min bytes of rx+tx per poll to blink the LAN LED (1 MiB) |
 | `IO_POLL` | `0.3` | Counter poll interval (seconds) |
 | `HEALTH_EVERY` | `60` | Slow-refresh cadence (pool health, SMART, link, schedule) in poll cycles |
+| `BAYS` | `8` | Number of drive bays (LEDs `disk1`–`diskN`); set it to your model's count |
 
 ## Notes & gotchas
 
@@ -146,7 +147,18 @@ All knobs are variables at the top of `led-daemon.sh`:
   single-disk vdevs.
 - **Disk-to-LED mapping** uses the HCTL host number: `X:0:0:0` → `disk(X+1)`.
   Check yours with `lsblk -S -o NAME,HCTL`. The "LAN" label on the panel is the
-  `netdev` LED, separate from `disk1`–`disk8`.
+  `netdev` LED, separate from `disk1`–`disk8`. USB drives, and anything that is not
+  at `X:0:0:0` or would land past `BAYS`, are ignored.
+- **Only the disk at fault turns red.** The healthy disks of a degraded pool stay
+  green, so the panel points at the one to replace. A disk that drops off the bus
+  altogether leaves its bay dark, and the power LED turns red because its pool is
+  degraded.
+- **Lights follow a failure within one health refresh** (about 20 seconds with the
+  defaults), not at the next morning switch-on.
+- **Busy disks blink together.** Every LED with activity in a poll goes dark for the
+  same `BLINK_DARK` moment, so a busy pool pulses in step.
+- **Sleeping disks stay asleep.** SMART is read with `smartctl -n standby`; a disk in
+  standby keeps its last known result.
 - **Boot-pool `noexec`.** TrueNAS 24.10.1+ mounts the boot pool `noexec`; keeping
   the binary and script on a data pool avoids exit-code-137 failures.
 - **If a TrueNAS upgrade breaks it**, first just re-run the daemon. If the binary
